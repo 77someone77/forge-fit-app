@@ -1,26 +1,23 @@
 name: Build FORGE FIT IPA
-on:
-  workflow_dispatch:
-  push:
-    branches: [main]
+on: {workflow_dispatch: {}, push: {branches: [main]}}
 jobs:
   build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with:
-          node-version: 20
+        with: {node-version: 20}
       - run: npm install
       - run: mkdir -p assets && cp www/icon-1024.png assets/icon-only.png && cp www/icon-1024.png assets/icon-foreground.png
       - run: npx cap add ios && npx cap sync ios
+      - name: Enable background audio
+        run: /usr/libexec/PlistBuddy -c 'Add :UIBackgroundModes array' -c 'Add :UIBackgroundModes:0 string audio' ios/App/App/Info.plist
       - run: npx capacitor-assets generate --ios --iconBackgroundColor '#0b0c0b' || true
       - name: Build unsigned app
         run: |
-          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" clean build
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" clean build
           mkdir Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qr FORGEFIT.ipa Payload
       - uses: actions/upload-artifact@v4
-        with:
-          name: FORGEFIT-ipa
-          path: FORGEFIT.ipa
+        with: {name: FORGEFIT-ipa, path: FORGEFIT.ipa}
