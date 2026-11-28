@@ -8,7 +8,7 @@
 :root{--bg:#0b0c0b;--s1:#161816;--s2:#212421;--ln:#2e322e;--g:#39ff6a;--r:#ff4560;--t:#f2f5f2;--m:#8a918a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--t);font-family:-apple-system,"Geeza Pro","Noto Naskh Arabic",Tahoma,sans-serif;min-height:100%}
-#app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+#app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 90px)}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top h2{margin:0;font-size:20px;flex:1}
 .back{background:var(--s2);border:0;color:var(--t);width:40px;height:40px;border-radius:12px;font-size:20px}
 .logo{text-align:center;padding:46px 0 30px;direction:ltr}
@@ -35,11 +35,11 @@ canvas{width:100%;height:300px;display:block;touch-action:none;background:var(--
 .rng{display:flex;gap:6px;overflow-x:auto;margin:10px 0}.rng .chip{white-space:nowrap;padding:7px 12px}
 .sel{width:100%;background:var(--s2);color:var(--t);border:1px solid var(--ln);border-radius:12px;padding:13px;font-size:16px;margin-bottom:8px}
 .dt div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--ln)}.dt div:last-child{border:0}
-</style></head><body><div id="app"></div>
+#mp{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);background:var(--s2);border:1px solid var(--g);border-radius:16px;padding:8px 14px;display:flex;gap:10px;align-items:center;z-index:9}#mp[hidden]{display:none}#mp span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}#mp button{background:none;border:0;color:var(--g);font-size:24px;padding:4px 6px}</style></head><body><div id="app"></div><audio id="au" playsinline></audio><div id="mp" hidden><span id="mt"></span><button onclick="nx(-1)">⏮</button><button id="pp" onclick="tg()">▶</button><button onclick="nx(1)">⏭</button></div>
 <script>
 const $=s=>document.querySelector(s),A=$('#app');
 let db;const S={nav:[],an:{cat:'',ex:'',rng:'all',sel:null}};
-function open_(){return new Promise((ok,no)=>{const q=indexedDB.open('forgefit',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('ex',{keyPath:'id',autoIncrement:true});const l=d.createObjectStore('logs',{keyPath:'id',autoIncrement:true});l.createIndex('ex','exId')};q.onsuccess=()=>{db=q.result;ok()};q.onerror=no})}
+function open_(){return new Promise((ok,no)=>{const q=indexedDB.open('forgefit',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('ex')){d.createObjectStore('ex',{keyPath:'id',autoIncrement:true});const l=d.createObjectStore('logs',{keyPath:'id',autoIncrement:true});l.createIndex('ex','exId')}if(!d.objectStoreNames.contains('media'))d.createObjectStore('media',{keyPath:'id',autoIncrement:true})};q.onsuccess=()=>{db=q.result;ok()};q.onerror=no})}
 const rq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=no});
 const st=(n,m='readonly')=>db.transaction(n,m).objectStore(n);
 const all=n=>rq(st(n).getAll()),put=(n,v)=>rq(st(n,'readwrite').put(v)),del=(n,k)=>rq(st(n,'readwrite').delete(k));
@@ -55,7 +55,9 @@ const V={
 home(){S.nav=[];A.innerHTML=`<div class="logo"><b>FORGE <i>FIT</i></b><span>ڕاهێنانی جیمی تایبەت بە خۆت</span></div>
 <button class="big p" onclick="go('cats')"><em>🏋️</em>ڕاهێنانەکان</button>
 <button class="big" onclick="go('add')"><em>＋</em>زیادکردنی ڕاهێنان</button>
-<button class="big" onclick="go('an')"><em>📈</em>شیکاری</button>`},
+<button class="big" onclick="go('an')"><em>📈</em>شیکاری</button>
+<button class="big" onclick="go('mus')"><em>🎵</em>میوزیک و ڤیدیۆ</button>
+<div class="row"><button class="chip" style="flex:1" onclick="bk()">باکئەپ</button><button class="chip" style="flex:1" onclick="$('#rf').click()">گەڕاندنەوە</button></div><input id="rf" type="file" accept=".json,application/json" hidden onchange="rs(event)">`},
 async cats(){const ex=await all('ex'),cs=[...new Set(ex.map(e=>e.cat))];
 A.innerHTML=hdr('ڕاهێنانەکان')+(cs.length?`<div class="grid">${cs.map(c=>`<button class="card cat" data-c="${esc(c)}">${esc(c)}<small>${ex.filter(e=>e.cat===c).length} ڕاهێنان</small></button>`).join('')}</div>`:'<div class="empty">هێشتا هیچ ڕاهێنانێکت زیاد نەکردووە.<br>لە شاشەی سەرەکی «زیادکردنی ڕاهێنان» بکە.</div>');
 A.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go('exs',b.dataset.c))},
@@ -82,6 +84,7 @@ A.innerHTML=hdr(esc(e.name))+`<img class="hero" src="${e.img}">
 <button class="btn" id="go">دەستی پێ بکە</button><div id="res"></div>`;
 $('#go').onclick=async()=>{const w=parseFloat($('#w').value),r=parseInt($('#r').value),s=parseInt($('#s').value);if(!(w>=0)||!(r>0)||!(s>0)||$('#w').value==='')return alert('کێش، دووبارە و سێت بە ژمارە پڕ بکەرەوە');
 const prev=(await logsOf(id)).pop();await put('logs',{exId:id,ts:Date.now(),kg:w,reps:r,sets:s});$('#res').innerHTML=advise(prev,{kg:w,reps:r,sets:s});$('#go').textContent='✓ پاشەکەوتکرا';$('#go').disabled=true}},
+async mus(){await loadQ();A.innerHTML=hdr('میوزیک و ڤیدیۆ')+`<label class="pick" style="min-height:80px;line-height:80px">＋ هاوردەکردنی فایل لە Files<input type="file" accept="audio/*,video/*" multiple hidden onchange="im(event)"></label><div class="row" style="margin:10px 0"><button class="chip ${shuf?'on':''}" style="flex:1" onclick="shuf=!shuf;show('mus')">تێکەڵ</button><button class="chip ${rep?'on':''}" style="flex:1" onclick="rep=!rep;show('mus')">دووبارە</button></div>`+(Q.length?Q.map(m=>`<div class="box" style="display:flex;gap:10px;align-items:center"><button class="back" onclick="play(${m.id})">▶</button><div style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.name)}</div><button class="back" onclick="dm(${m.id})">✕</button></div>`).join(''):'<div class="empty">هێشتا هیچ فایلێکت هاوردە نەکردووە.</div>')},
 async an(){const ex=await all('ex'),cs=[...new Set(ex.map(e=>e.cat))],a=S.an;
 if(!cs.includes(a.cat))a.cat=cs[0]||'';const inCat=ex.filter(e=>e.cat===a.cat);if(!inCat.some(e=>e.id===+a.ex))a.ex=inCat[0]?inCat[0].id:'';
 if(!cs.length){A.innerHTML=hdr('شیکاری')+'<div class="empty">سەرەتا ڕاهێنانێک زیاد بکە و تۆماری بکە.</div>';return}
@@ -120,6 +123,20 @@ $('#dp').innerHTML=`<div class="box dt"><div><span>بەروار</span><b>${fmt(l
 const pick=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=0,bd=1e9;pts.forEach((p,i)=>{const q=Math.hypot(p[0]-x,(p[1]-y)*.5);if(q<bd){bd=q;b=i}});S_.sel=b;c.clearRect(0,0,W,H);chart._redraw();panel(b)};
 chart._redraw=()=>chart(full,cut);cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();S_.sel=null;const x=e.clientX-r.left;let b=0,bd=1e9;pts.forEach((p,i)=>{const q=Math.abs(p[0]-x);if(q<bd){bd=q;b=i}});S_.sel=b;chart(full,cut);panel(b)};
 if(S_.sel!=null&&d[S_.sel])panel(S_.sel);else{S_.sel=d.length-1;draw();panel(S_.sel)}}
+let Q=[],qi=-1,shuf=false,rep=false,cur='';const au=$('#au');
+async function loadQ(){Q=(await all('media')).sort((a,b)=>a.name.localeCompare(b.name))}
+async function im(e){for(const f of e.target.files)await put('media',{name:f.name.replace(/\.[^.]+$/,''),blob:f});show('mus')}
+async function dm(id){if(!confirm('بسڕدرێتەوە؟'))return;await del('media',id);show('mus')}
+async function play(id){await loadQ();const i=Q.findIndex(m=>m.id===id);if(i<0)return;qi=i;if(cur)URL.revokeObjectURL(cur);cur=URL.createObjectURL(Q[i].blob);au.src=cur;try{await au.play()}catch(e){}meta();$('#mp').hidden=false;$('#mt').textContent=Q[i].name;ui()}
+function nx(d){if(!Q.length)return;let i=shuf&&d>0?Math.floor(Math.random()*Q.length):qi+d;if(i>=Q.length)i=0;if(i<0)i=Q.length-1;play(Q[i].id)}
+function tg(){au.paused?au.play():au.pause()}
+function ui(){$('#pp').textContent=au.paused?'▶':'⏸';if('mediaSession'in navigator)navigator.mediaSession.playbackState=au.paused?'paused':'playing'}
+au.onplay=ui;au.onpause=ui;au.onended=()=>{if(rep){au.currentTime=0;au.play()}else nx(1)};
+function meta(){if(!('mediaSession'in navigator))return;const m=navigator.mediaSession;m.metadata=new MediaMetadata({title:Q[qi].name,artist:'FORGE FIT'});m.setActionHandler('play',()=>au.play());m.setActionHandler('pause',()=>au.pause());m.setActionHandler('nexttrack',()=>nx(1));m.setActionHandler('previoustrack',()=>nx(-1))}
+async function bk(){const d={v:1,ex:await all('ex'),logs:await all('logs')};const f=new File([JSON.stringify(d)],'forgefit-backup-'+new Date().toISOString().slice(0,10)+'.json',{type:'application/json'});
+if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
+async function rs(e){const f=e.target.files[0];if(!f)return;if(!confirm('ئەگەر ڕاهێنانەکان هەبن، دووبارە زیاد دەکرێنەوە. بەردەوام بم؟'))return;try{const d=JSON.parse(await f.text());if(!d.ex||!d.logs)throw 0;const map={};for(const x of d.ex){const o=x.id;delete x.id;map[o]=await put('ex',x)}for(const l of d.logs){l.exId=map[l.exId];delete l.id;await put('logs',l)}alert('گەڕێندرایەوە ✓');show('home')}catch(_){alert('فایلی باکئەپ دروست نییە')}}
 open_().then(()=>show('home'));
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
